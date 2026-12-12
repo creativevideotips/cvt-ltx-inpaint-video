@@ -1,0 +1,498 @@
+-- cvt_LTXOutpaintVideoCanvas_v1.00
+-- Created by Chadwick / Creative Video Tips (https://creativevideotips.com)
+-- Part of LTX Inpaint Video, under the Mozilla Public License 2.0.
+--
+-- Sets up outpainting a shot. Clip -> this node -> yellow input of LTX Inpaint Video. Leave green
+-- empty: the output's alpha is the mask (1 is the area to fill). Click Set to Image Size, then set the
+-- canvas (1080 x 1920 for a vertical version), then the picture's size and position on it.
+-- Fill picks which edge is filled: All Edges, or only Top, Bottom, Left or Right. One edge makes a
+-- much smaller job: run the node once per edge (see the LTX Inpaint Video guide).
+-- Made from cvt_LTXOutpaintVideoCanvas v1.06; cvt_LTXOutpaintCanvas stays as it is for LTX Inpaint Still.
+{
+	Tools = ordered() {
+		cvt_LTXOutpaintVideoCanvas = MacroOperator {
+			CtrlWZoom = false,
+			CustomData = {
+				HelpPage = "https://creativevideotips.com",
+				Credit = "Created by Chadwick / Creative Video Tips - creativevideotips.com. Part of LTX Inpaint Video, MPL 2.0.",
+			},
+			Inputs = ordered() {
+				Comments = Input { Value = "Connect to the yellow input of LTX Inpaint Video and leave green empty: this node's alpha is the mask (1 is the area to fill). Fill picks one edge or all of them. Created by Chadwick / Creative Video Tips - creativevideotips.com. Part of LTX Inpaint Video, MPL 2.0.", },
+				MainInput1 = InstanceInput {
+					SourceOp = "PictureSize",
+					Source = "Input",
+					Name = "Image",
+				},
+				SetToImage = InstanceInput {
+					SourceOp = "CanvasWhite",
+					Source = "SetToImage",
+				},
+				CanvasW = InstanceInput {
+					SourceOp = "CanvasWhite",
+					Source = "CanvasW",
+					Name = "Canvas Width",
+					Default = 0,
+				},
+				CanvasH = InstanceInput {
+					SourceOp = "CanvasWhite",
+					Source = "CanvasH",
+					Name = "Canvas Height",
+					Default = 0,
+				},
+				ImgW = InstanceInput {
+					SourceOp = "CanvasWhite",
+					Source = "ImgW",
+				},
+				ImgH = InstanceInput {
+					SourceOp = "CanvasWhite",
+					Source = "ImgH",
+				},
+				PictureScale = InstanceInput {
+					SourceOp = "FilterHolder",
+					Source = "PicSize",
+					Name = "Picture Size",
+					Default = 1,
+				},
+				PictureFilter = InstanceInput {
+					SourceOp = "FilterHolder",
+					Source = "FilterChoice",
+					Name = "Filter",
+					Default = 8,
+				},
+				PicturePosition = InstanceInput {
+					SourceOp = "PositionHolder",
+					Source = "PicPos",
+					Name = "Picture Position",
+				},
+				FillEdges = InstanceInput {
+					SourceOp = "FilterHolder",
+					Source = "FillEdges",
+					Name = "Fill",
+					Default = 0,
+				},
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput {
+					SourceOp = "MaskInAlpha",
+					Source = "Output",
+					Name = "Output",
+				},
+			},
+			ViewInfo = GroupInfo {
+				Pos = { 0, 0 },
+			},
+			Tools = ordered() {
+				PictureSize = Scale {
+					CtrlWZoom = false,
+					Inputs = {
+						XSize = Input {
+							Value = 1,
+							Expression = "FilterHolder.PicSize",
+						},
+						PixelAspect = Input { Value = { 1, 1 }, },
+						-- A resampling filter changes the picture even at size 1. Nearest doesn't, so
+						-- the picture stays exact there, and only a real resize uses the chosen filter.
+						FilterMethod = Input {
+							Value = 0,
+							Expression = "iif(FilterHolder.PicSize == 1, 0, FilterHolder.FilterChoice)",
+						},
+					},
+					ViewInfo = OperatorInfo { Pos = { 0, 0 } },
+				},
+				-- Only holds the Filter control. Its output goes nowhere.
+				FilterHolder = Scale {
+					Inputs = {
+						FilterMethod = Input { Value = 8, },
+						FilterChoice = Input { Value = 8, },
+						PicSize = Input { Value = 1, },
+						FillEdges = Input { Value = 0, },
+						Input = Input {
+							SourceOp = "CanvasWhite",
+							Source = "Output",
+						},
+					},
+					ViewInfo = OperatorInfo { Pos = { 0, -66 } },
+					-- The Filter list (the Scale tool's own one can be keyframed; this one can't).
+					UserControls = ordered() {
+						PicSize = {
+							INP_External = false,
+							LINKID_DataType = "Number",
+							INPID_InputControl = "SliderControl",
+							INP_MinScale = 0.1,
+							INP_MaxScale = 1,
+							INP_MinAllowed = 0.01,
+							INP_MaxAllowed = 10,
+							INP_Default = 1,
+							LINKS_Name = "Picture Size",
+						},
+						FilterChoice = {
+							INP_External = false,
+							LINKID_DataType = "Number",
+							INPID_InputControl = "ComboControl",
+							INP_Integer = true,
+							INP_Default = 8,
+							{ CCS_AddString = "Nearest Neighbor", },
+							{ CCS_AddString = "Box", },
+							{ CCS_AddString = "Bi-Linear", },
+							{ CCS_AddString = "Bi-Cubic", },
+							{ CCS_AddString = "B-Spline", },
+							{ CCS_AddString = "Catmull-Rom", },
+							{ CCS_AddString = "Gaussian", },
+							{ CCS_AddString = "Mitchell", },
+							{ CCS_AddString = "Lanczos", },
+							{ CCS_AddString = "Sinc", },
+							{ CCS_AddString = "Bessel", },
+							LINKS_Name = "Filter",
+						},
+						-- Which edge the mask covers: one edge is a much smaller job for LTX Inpaint Video.
+						FillEdges = {
+							INP_External = false,
+							LINKID_DataType = "Number",
+							INPID_InputControl = "ComboControl",
+							INP_Integer = true,
+							INP_Default = 0,
+							{ CCS_AddString = "All Edges", },
+							{ CCS_AddString = "Top", },
+							{ CCS_AddString = "Bottom", },
+							{ CCS_AddString = "Left", },
+							{ CCS_AddString = "Right", },
+							LINKS_Name = "Fill",
+						},
+					},
+				},
+				-- Only holds the Picture Position control. Its output goes nowhere: the two Crops read it
+				-- and move by whole pixels, so the picture isn't resampled and the mask's edge is hard.
+				PositionHolder = Transform {
+					Inputs = {
+						PicPos = Input { Value = { 0.5, 0.5 }, },
+						Input = Input {
+							SourceOp = "CanvasWhite",
+							Source = "Output",
+						},
+					},
+					ViewInfo = OperatorInfo { Pos = { 0, -33 } },
+					UserControls = ordered() {
+						PicPos = {
+							INP_External = false,
+							LINKID_DataType = "Point",
+							INPID_InputControl = "OffsetControl",
+							INPID_PreviewControl = "CrosshairControl",
+							INP_DefaultX = 0.5,
+							INP_DefaultY = 0.5,
+							LINKS_Name = "Picture Position",
+						},
+					},
+				},
+				PictureCanvas = Crop {
+					Inputs = {
+						XOffset = Input {
+							Value = 0,
+							Expression = "floor(PictureCanvas.Input.OriginalWidth / 2 - PositionHolder.PicPos.X * CanvasWhite.Width + 0.5)",
+						},
+						YOffset = Input {
+							Value = 0,
+							Expression = "floor(PictureCanvas.Input.OriginalHeight / 2 - PositionHolder.PicPos.Y * CanvasWhite.Height + 0.5)",
+						},
+						XSize = Input {
+							Value = 1920,
+							Expression = "CanvasWhite.Width",
+						},
+						YSize = Input {
+							Value = 1080,
+							Expression = "CanvasWhite.Height",
+						},
+						Input = Input {
+							SourceOp = "PictureSize",
+							Source = "Output",
+						},
+					},
+					ViewInfo = OperatorInfo { Pos = { 110, 0 } },
+				},
+				CanvasWhite = Background {
+					Inputs = {
+						GlobalOut = Input { Value = 1000000, },
+						-- The canvas: the Canvas Width and Height sliders, or the image's size while they are 0
+						-- (or 1920 x 1080 with no image).
+						Width = Input {
+							Value = 1920,
+							Expression = "iif(CanvasWhite.CanvasW > 0, CanvasWhite.CanvasW, iif(PictureSize.Input.OriginalWidth > 0, PictureSize.Input.OriginalWidth, 1920))",
+						},
+						Height = Input {
+							Value = 1080,
+							Expression = "iif(CanvasWhite.CanvasH > 0, CanvasWhite.CanvasH, iif(PictureSize.Input.OriginalHeight > 0, PictureSize.Input.OriginalHeight, 1080))",
+						},
+						CanvasW = Input { Value = 0, },
+						CanvasH = Input { Value = 0, },
+						-- The Image input's size, read by the Set to Image Size button.
+						ImgW = Input {
+							Value = 0,
+							Expression = "PictureSize.Input.OriginalWidth",
+						},
+						ImgH = Input {
+							Value = 0,
+							Expression = "PictureSize.Input.OriginalHeight",
+						},
+						UseFrameFormatSettings = Input { Value = 0, },
+						Depth = Input { Value = 4, },
+						["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+						TopLeftRed = Input { Value = 1, },
+						TopLeftGreen = Input { Value = 1, },
+						TopLeftBlue = Input { Value = 1, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 0, 66 } },
+					UserControls = ordered() {
+						CanvasW = {
+							LINKID_DataType = "Number",
+							INPID_InputControl = "SliderControl",
+							INP_Integer = true,
+							INP_MinScale = 0,
+							INP_MaxScale = 8192,
+							INP_MinAllowed = 0,
+							INP_MaxAllowed = 16384,
+							INP_Default = 0,
+							INP_External = false,
+							LINKS_Name = "Canvas Width",
+						},
+						CanvasH = {
+							LINKID_DataType = "Number",
+							INPID_InputControl = "SliderControl",
+							INP_Integer = true,
+							INP_MinScale = 0,
+							INP_MaxScale = 8192,
+							INP_MinAllowed = 0,
+							INP_MaxAllowed = 16384,
+							INP_Default = 0,
+							INP_External = false,
+							LINKS_Name = "Canvas Height",
+						},
+						ImgW = {
+							LINKID_DataType = "Number",
+							INPID_InputControl = "SliderControl",
+							INP_Integer = true,
+							IC_Visible = false,
+							INP_Default = 0,
+							LINKS_Name = "Image Width",
+						},
+						ImgH = {
+							LINKID_DataType = "Number",
+							INPID_InputControl = "SliderControl",
+							INP_Integer = true,
+							IC_Visible = false,
+							INP_Default = 0,
+							LINKS_Name = "Image Height",
+						},
+						SetToImage = {
+							INP_External = false,
+							INP_Passive = true,
+							LINKID_DataType = "Number",
+							INPID_InputControl = "ButtonControl",
+							INP_Integer = false,
+							ICD_Width = 1,
+							LINKS_Name = "Set to Image Size",
+							BTNCS_Execute = [[
+local t = tool
+if t then
+	local w = tonumber(t:GetInput("ImgW")) or 0
+	local h = tonumber(t:GetInput("ImgH")) or 0
+	if w > 0 and h > 0 then
+		t:SetInput("CanvasW", w)
+		t:SetInput("CanvasH", h)
+	else
+		print("Outpaint Canvas: connect an image first.")
+	end
+end
+]],
+						},
+					},
+				},
+				PictureBlack = Background {
+					Inputs = {
+						GlobalOut = Input { Value = 1000000, },
+						Width = Input {
+							Value = 1920,
+							Expression = "PictureCanvas.Input.OriginalWidth",
+						},
+						Height = Input {
+							Value = 1080,
+							Expression = "PictureCanvas.Input.OriginalHeight",
+						},
+						UseFrameFormatSettings = Input { Value = 0, },
+						Depth = Input { Value = 4, },
+						["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 0, 99 } },
+				},
+				CanvasBlack = Background {
+					Inputs = {
+						GlobalOut = Input { Value = 1000000, },
+						Width = Input {
+							Value = 1920,
+							Expression = "CanvasWhite.Width",
+						},
+						Height = Input {
+							Value = 1080,
+							Expression = "CanvasWhite.Height",
+						},
+						UseFrameFormatSettings = Input { Value = 0, },
+						Depth = Input { Value = 4, },
+						["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 110, -33 } },
+				},
+				-- A Crop's data stops at the picture, whatever its canvas. Over a full-canvas
+				-- background, the output really is the canvas's size, as the plugin needs.
+				PictureOverBlack = Merge {
+					Inputs = {
+						Background = Input {
+							SourceOp = "CanvasBlack",
+							Source = "Output",
+						},
+						Foreground = Input {
+							SourceOp = "PictureCanvas",
+							Source = "Output",
+						},
+						PerformDepthMerge = Input { Value = 0, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 220, 0 } },
+				},
+				-- The picture's color, with the mask as its alpha: 1 is the area to fill. LTX Inpaint Video uses
+				-- the picture's alpha as the mask when its green input is empty, and the black as an outpaint.
+				MaskInAlpha = ChannelBoolean {
+					Inputs = {
+						ToRed = Input { Value = 5, },
+						ToGreen = Input { Value = 6, },
+						ToBlue = Input { Value = 7, },
+						ToAlpha = Input { Value = 0, },
+						Background = Input {
+							SourceOp = "PictureOverBlack",
+							Source = "Output",
+						},
+						Foreground = Input {
+							SourceOp = "EdgeLimit",
+							Source = "Output",
+						},
+					},
+					ViewInfo = OperatorInfo { Pos = { 330, 33 } },
+				},
+				-- The band Fill allows: the whole canvas, or the strip beyond one edge of the picture (full canvas
+				-- width for Top and Bottom, full height for Left and Right). White in it, black elsewhere. A Background
+				-- can't be 0 wide, so a band with no room is 1 pixel, moved off the canvas.
+				BandWhite = Background {
+					Inputs = {
+						GlobalOut = Input { Value = 1000000, },
+						Width = Input {
+							Value = 1920,
+							Expression = "iif(FilterHolder.FillEdges == 3, iif((-PictureCanvas.XOffset) > 1, (-PictureCanvas.XOffset), 1), iif(FilterHolder.FillEdges == 4, iif(CanvasWhite.Width - (-PictureCanvas.XOffset) - PictureCanvas.Input.OriginalWidth > 1, CanvasWhite.Width - (-PictureCanvas.XOffset) - PictureCanvas.Input.OriginalWidth, 1), CanvasWhite.Width))",
+						},
+						Height = Input {
+							Value = 1080,
+							Expression = "iif(FilterHolder.FillEdges == 1, iif(CanvasWhite.Height - (-PictureCanvas.YOffset) - PictureCanvas.Input.OriginalHeight > 1, CanvasWhite.Height - (-PictureCanvas.YOffset) - PictureCanvas.Input.OriginalHeight, 1), iif(FilterHolder.FillEdges == 2, iif((-PictureCanvas.YOffset) > 1, (-PictureCanvas.YOffset), 1), CanvasWhite.Height))",
+						},
+						UseFrameFormatSettings = Input { Value = 0, },
+						Depth = Input { Value = 4, },
+						["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+						TopLeftRed = Input { Value = 1, },
+						TopLeftGreen = Input { Value = 1, },
+						TopLeftBlue = Input { Value = 1, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 0, 132 } },
+				},
+				BandCanvas = Crop {
+					Inputs = {
+						XOffset = Input {
+							Value = 0,
+							Expression = "iif(FilterHolder.FillEdges == 4, PictureCanvas.XOffset - PictureCanvas.Input.OriginalWidth, iif(FilterHolder.FillEdges == 3 and -PictureCanvas.XOffset < 1, 10, 0))",
+						},
+						YOffset = Input {
+							Value = 0,
+							Expression = "iif(FilterHolder.FillEdges == 1, PictureCanvas.YOffset - PictureCanvas.Input.OriginalHeight, iif(FilterHolder.FillEdges == 2 and -PictureCanvas.YOffset < 1, 10, 0))",
+						},
+						XSize = Input {
+							Value = 1920,
+							Expression = "CanvasWhite.Width",
+						},
+						YSize = Input {
+							Value = 1080,
+							Expression = "CanvasWhite.Height",
+						},
+						Input = Input {
+							SourceOp = "BandWhite",
+							Source = "Output",
+						},
+					},
+					ViewInfo = OperatorInfo { Pos = { 110, 132 } },
+				},
+				BandOverBlack = Merge {
+					Inputs = {
+						Background = Input {
+							SourceOp = "CanvasBlack",
+							Source = "Output",
+						},
+						Foreground = Input {
+							SourceOp = "BandCanvas",
+							Source = "Output",
+						},
+						PerformDepthMerge = Input { Value = 0, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 220, 132 } },
+				},
+				-- The mask (white beyond the picture) times the band: only the chosen edge stays white.
+				EdgeLimit = Merge {
+					Inputs = {
+						Background = Input {
+							SourceOp = "MaskMerge",
+							Source = "Output",
+						},
+						Foreground = Input {
+							SourceOp = "BandOverBlack",
+							Source = "Output",
+						},
+						ApplyMode = Input { Value = FuID { "Multiply" }, },
+						PerformDepthMerge = Input { Value = 0, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 220, 66 } },
+				},
+				MaskCanvas = Crop {
+					Inputs = {
+						XOffset = Input {
+							Value = 0,
+							Expression = "PictureCanvas.XOffset",
+						},
+						YOffset = Input {
+							Value = 0,
+							Expression = "PictureCanvas.YOffset",
+						},
+						XSize = Input {
+							Value = 1920,
+							Expression = "CanvasWhite.Width",
+						},
+						YSize = Input {
+							Value = 1080,
+							Expression = "CanvasWhite.Height",
+						},
+						Input = Input {
+							SourceOp = "PictureBlack",
+							Source = "Output",
+						},
+					},
+					ViewInfo = OperatorInfo { Pos = { 110, 99 } },
+				},
+				MaskMerge = Merge {
+					Inputs = {
+						Background = Input {
+							SourceOp = "CanvasWhite",
+							Source = "Output",
+						},
+						Foreground = Input {
+							SourceOp = "MaskCanvas",
+							Source = "Output",
+						},
+						PerformDepthMerge = Input { Value = 0, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 110, 66 } },
+				},
+			},
+		},
+	},
+	ActiveTool = "cvt_LTXOutpaintVideoCanvas",
+}
