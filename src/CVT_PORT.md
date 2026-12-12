@@ -119,3 +119,10 @@ to within 4%.
 cvt1.18 (2026-12-12, Chadwick): a take's tools are named with Fusion's tool type first, then the job, then the take, so
 each node says what it is: Loader_Fill_<take>, Crop_Uncrop_Fill_<take>, Loader_Matte_<take>, Crop_Uncrop_Matte_<take>,
 ColorGain_Match_<take>, ChannelBoolean_Solid_<take>. Blur and Merge keep Fusion's names (Blur1, Merge1), as before.
+
+cvt1.19 (2026-12-12): after Check Size or Process in Resolve, the playhead goes back to where it was. A scripted render
+also moves Resolve's own playhead to the last rendered frame, and the job's next call to Resolve's timeline (the
+clip's name) pulled the comp there, though render_lua had put its time back. render_lua now makes that call itself and
+puts the time back once more (RESOLVE_PLAYHEAD_LUA). Found and measured with LTX Inpaint Still cvt1.32. Fusion Studio (measured with Inpaint Still 2026-12-12) moves the playhead and the render range
+about 0.1 s after the render has returned, so render_lua also watches them for a second and puts them back
+(WATCH_PLAYHEAD_LUA), in both apps.

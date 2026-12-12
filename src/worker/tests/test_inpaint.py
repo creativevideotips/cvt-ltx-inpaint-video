@@ -461,7 +461,7 @@ for _, k in ipairs({"Lock", "Unlock", "StartUndo", "EndUndo", "AbortRender"}) do
 comp.SetAttrs = function(_, a) print(string.format("ATTRS %s-%s", tostring(a.COMPN_RenderStart), tostring(a.COMPN_RenderEnd))) end
 comp.CurrentFrame = {FlowView = {GetPos = function(_, t) return t.x, t.y end, SetPos = function(_, t, x, y) t.x, t.y = x, y end, Select = function() end}}
 local app = {GetCompList = function() return {comp} end, GetCurrentComp = function() return comp end, TIME_UNDEFINED = -1}
-bmd = {scriptapp = function() return app end}
+bmd = {scriptapp = function() return app end, wait = function() end}
 DUMP = function()
   for _, t in ipairs(tools) do
     local keys = {"XOffset", "YOffset", "XSize", "YSize"}
@@ -541,6 +541,12 @@ class Fusion(unittest.TestCase):
         self.assertEqual([line for line in out if line.startswith(("CALL", "RENDER"))], ["CALL Lock", "RENDER ofx 1001 1123 true", "CALL Unlock"])
         # cvt1.12: the comp's render range (1-9 in the mock) is put back after the render
         self.assertLess(out.index("CALL Unlock"), out.index("ATTRS 1-9"))
+        # cvt1.19: in Resolve the time is put back again after a call that syncs Resolve's own playhead
+        code = fusion_link.render_lua("resolve", "abc", "t1-0", 1001, 1123)
+        self.assertIn("GetCurrentVideoItem()\n  if keepTime then comp.CurrentTime = keepTime end", code)
+        self.assertNotIn("GetCurrentVideoItem", fusion_link.render_lua("fusion", "abc", "t1-0", 1001, 1123))
+        # and in both apps the playhead and range are watched for a second after the render (Fusion Studio moves them late)
+        self.assertIn("bmd.wait(0.1)", fusion_link.render_lua("fusion", "abc", "t1-0", 1001, 1123))
         out = self.lua(fusion_link.abort_lua("fusion", "abc"))
         self.assertEqual([line for line in out if line.startswith("CALL")], ["CALL AbortRender", "CALL Unlock"])
         out = self.lua(fusion_link.render_lua("fusion", "abc", "t1-1", 1001, 2123))
