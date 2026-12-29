@@ -316,8 +316,28 @@ def encode_prompt(m: dict, text: str, path: str, progress: Progress, guard: Guar
     log.info(f"prompt encoded in {time.time() - t0:.1f} s: {path}")
 
 
-def save_take(take: str, clip, matte, start: int, metadata: dict, progress: Progress) -> None:  # noqa: ANN001
-    """The model's picture as it is, and the matte in every channel (a Merge's mask reads alpha). ZIP: lossless."""
+def fill_writer(m: dict) -> tuple:
+    """(write(path, rgb, metadata), "") for the fill as DWAA level 45, or the ZIP writer and why. Never raises.
+
+    The OpenEXR package comes from the runtime, this effect's own folder, or LTX Inpaint Still's if it is there; else it is
+    installed in our own on first use (cvt1.20). A job with "fill_format": "zip" (the tests) gets exact pixels."""
+    if m.get("fill_format") == "zip":
+        return exr.write_exr, ""
+    own = os.path.join(m["cache_root"], "pylib")
+    shared = os.path.expanduser("~/.cache/ltx-inpaint-still/pylib")
+    library = shared if not os.path.isdir(own) and os.path.isdir(shared) else own
+    try:
+        openexr, why = exr.load_openexr(library, os.path.join(m.get("model_dir", ""), "runtime", "bin", "uv"))
+    except Exception as exc:  # noqa: BLE001 - the take is made; this only decides its saved format
+        openexr, why = None, str(exc)[:120]
+    if openexr is None:
+        return exr.write_exr, why
+    return lambda path, rgb, metadata: exr.write_dwaa(openexr, path, rgb, exr.DWAA_LEVEL, metadata), ""
+
+
+def save_take(take: str, clip, matte, start: int, metadata: dict, progress: Progress, write_fill=exr.write_exr) -> None:  # noqa: ANN001
+    """The model's picture as it is, and the matte in every channel (a Merge's mask reads alpha). The matte is
+    always ZIP: exact, and tiny anyway."""
     import numpy as np
     from concurrent.futures import ThreadPoolExecutor
 
@@ -325,7 +345,7 @@ def save_take(take: str, clip, matte, start: int, metadata: dict, progress: Prog
     last = start + len(matte) - 1
 
     def one(i: int) -> None:
-        exr.write_exr(recipe.frame_file(take, "fill", start + i, last), clip[i], metadata)
+        write_fill(recipe.frame_file(take, "fill", start + i, last), clip[i], metadata)
         m = matte[i].astype(np.float16)
         exr.write_exr(recipe.frame_file(take, "matte", start + i, last), np.repeat(m[..., None], 3, axis=2), metadata, alpha=m)
 
@@ -461,8 +481,12 @@ def run(m: dict, status: Status, progress: Progress, guard: Guard, stand_in: boo
             metadata["cvtColorMatch"] = ",".join(f"{g:.4f}" for g in gains)
     status.write("running", "Saving")
     os.makedirs(m["out_dir"], exist_ok=True)
+    write_fill, why_zip = fill_writer(m)
+    if why_zip:
+        log.info(f"fill saved as ZIP: {why_zip}")
+        notes.append(f"Saved as ZIP, not DWAA: {why_zip}.")
     try:
-        save_take(take, clip, matte, start, metadata, progress)
+        save_take(take, clip, matte, start, metadata, progress, write_fill)
     except BaseException:
         shutil.rmtree(take, ignore_errors=True)  # a cancelled or failed job leaves nothing half done
         raise

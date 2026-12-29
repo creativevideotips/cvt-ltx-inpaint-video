@@ -201,7 +201,7 @@ class Job(unittest.TestCase):
         m = {"job_id": "t1", "node_id": "n", "picture": d + "/p.bin", "mask": d + "/m.bin", "start": 1001, "count": n,
              "box": [100, 200, w, h], "frame": [1920, 1080], "grow": 3, "grow_frames": 2, "seed": 43, "prompt": "",
              "name": "legs", "folder": "Comp:/x", "out_dir": d + "/takes", "work_root": d, "cache_note": "",
-             "cache_root": d, "model_dir": d, "precision": "bf16", "title": "t", **changes}
+             "cache_root": d, "model_dir": d, "precision": "bf16", "title": "t", "fill_format": "zip", **changes}
         with open(d + "/job.json", "w") as f:
             json.dump(m, f)
         done = subprocess.run([sys.executable, "-I", "-B", WORKER + "/inpaint_job.py", d + "/job.json", "--no-ui", "--stand-in"],
@@ -231,6 +231,32 @@ class Job(unittest.TestCase):
                 self.assertEqual(exr.read_exr_with_alpha(recipe.frame_file(take, "matte", frame))[1].any(), there, frame)
             self.assertEqual(sorted(os.listdir(d)), ["jobs", "run", "takes"])  # the staged files are gone
 
+    def test_fill_is_dwaa_and_matte_stays_exact(self):
+        """cvt1.20"""
+        OpenEXR, why = exr.load_openexr(os.path.expanduser("~/.cache/ltx-inpaint-still/pylib"), "")
+        if why:
+            self.skipTest(f"no OpenEXR package: {why}")
+        with tempfile.TemporaryDirectory() as d:
+            code, status = self.run_job(d, fill_format="dwaa")
+            self.assertEqual((code, status["state"]), (0, "done"), status)
+            self.assertNotIn("ZIP", status["message"])
+            with OpenEXR.File(recipe.frame_file(status["take"], "fill", 1006)) as f:
+                header, rgb = dict(f.header()), np.array(f.channels()["RGB"].pixels, np.float32)
+            self.assertEqual(header["compression"], OpenEXR.DWAA_COMPRESSION)
+            self.assertEqual((header["cvtCrop"], rgb.shape), ("100,200,96,64", (64, 96, 3)))
+            self.assertLess(np.abs(rgb[:20] - self.picture[5, :20].astype(np.float32)).mean(), 0.02)  # rows the hole isn't in
+            _, alpha, _ = exr.read_exr_with_alpha(recipe.frame_file(status["take"], "matte", 1006))  # this reader takes ZIP only
+            self.assertEqual(set(np.unique(alpha)), {0.0, 1.0})
+
+    def test_without_openexr_the_fill_is_zip_and_says_so(self):
+        sys.path.insert(0, WORKER)
+        import inpaint_job
+
+        with mock.patch.object(exr, "load_openexr", return_value=(None, "no package today")):
+            self.assertEqual(inpaint_job.fill_writer({"cache_root": "/none"}), (exr.write_exr, "no package today"))
+        with mock.patch.object(exr, "load_openexr", side_effect=OSError("disk")):
+            self.assertEqual(inpaint_job.fill_writer({"cache_root": "/none"}), (exr.write_exr, "disk"))
+
     def test_acescg_take(self):
         with tempfile.TemporaryDirectory() as d:
             code, status = self.run_job(d, input_color="acescg", scale=8.0)
@@ -256,7 +282,7 @@ class Job(unittest.TestCase):
             m = {"job_id": "t1", "node_id": "n", "picture": d + "/p.bin", "mask": d + "/m.bin", "start": 1001, "count": n,
                  "box": [0, 0, w, h], "frame": [w, h], "grow": 3, "grow_frames": 0, "seed": 43, "prompt": "",
                  "name": "vert", "folder": "", "out_dir": d + "/takes", "work_root": d, "cache_note": "",
-                 "cache_root": d, "model_dir": d, "precision": "bf16", "title": "t", "work_size": "half"}
+                 "cache_root": d, "model_dir": d, "precision": "bf16", "title": "t", "work_size": "half", "fill_format": "zip"}
             with open(d + "/job.json", "w") as f:
                 json.dump(m, f)
             subprocess.run([sys.executable, "-I", "-B", WORKER + "/inpaint_job.py", d + "/job.json", "--no-ui", "--stand-in"],

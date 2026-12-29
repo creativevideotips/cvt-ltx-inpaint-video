@@ -6,11 +6,11 @@ From [Creative Video Tips](https://creativevideotips.com), created by Chadwick. 
 
 ## Download
 
-### [Download the installer: LTXInpaintVideo-1.19.pkg](https://github.com/creativevideotips/cvt-ltx-inpaint-video/releases/download/v1.19/LTXInpaintVideo-1.19.pkg)
+### [Download the installer: LTXInpaintVideo-1.21.pkg](https://github.com/creativevideotips/cvt-ltx-inpaint-video/releases/download/v1.21/LTXInpaintVideo-1.21.pkg)
 
-### [Download the guide (PDF)](https://github.com/creativevideotips/cvt-ltx-inpaint-video/releases/download/v1.19/LTX_Inpaint_Video_Guide.pdf)
+### [Download the guide (PDF)](https://github.com/creativevideotips/cvt-ltx-inpaint-video/releases/download/v1.21/LTX_Inpaint_Video_Guide.pdf)
 
-### [Download the outpainting macro](https://github.com/creativevideotips/cvt-ltx-inpaint-video/releases/download/v1.19/cvt_LTXOutpaintVideoCanvas.setting)
+### [Download the outpainting macro](https://github.com/creativevideotips/cvt-ltx-inpaint-video/releases/download/v1.21/cvt_LTXOutpaintVideoCanvas.setting)
 
 ![Grand Central: the American flag in the shot on the left, and the take with it removed on the right](ltx_inpaint_video_wipe.jpg)
 
@@ -77,7 +77,7 @@ Each name starts with Fusion's tool type and ends with the take, for example `Cr
 
 Nothing already in the comp is changed: connect the Merge where you want it. The LTX node itself only passes its picture through, so you can leave it or delete it.
 
-Files are ZIP-compressed half-float EXR, in the same color space as the clip, in the **Output Folder**, for example `sh010_LTXInpaint_v001/sh010_LTXInpaint_v001_fill.1001.exr`.
+Files are half-float EXR (the fill DWAA level 45, the matte lossless ZIP), in the same color space as the clip, in the **Output Folder**, for example `sh010_LTXInpaint_v001/sh010_LTXInpaint_v001_fill.1001.exr`.
 
 ## Finish the fill
 

@@ -126,3 +126,12 @@ clip's name) pulled the comp there, though render_lua had put its time back. ren
 puts the time back once more (RESOLVE_PLAYHEAD_LUA). Found and measured with LTX Inpaint Still cvt1.32. Fusion Studio (measured with Inpaint Still 2026-12-12) moves the playhead and the render range
 about 0.1 s after the render has returned, so render_lua also watches them for a second and puts them back
 (WATCH_PLAYHEAD_LUA), in both apps.
+
+cvt1.20 (2026-12-29, Chadwick): the fill is saved as DWAA level 45 instead of ZIP: much smaller, and like his other tools.
+The matte stays ZIP: exact, and tiny anyway. The OpenEXR package is LTX Inpaint Still's if it is there, else installed on
+first use in this effect's own pylib folder; if that fails the fill is ZIP as before and Status says so.
+
+cvt1.21 (2026-12-29, Chadwick): no more false "The mask is 3840x2160 but the picture is 1920x1080" when the picture isn't
+the timeline's size. Resolve fits every mask to the picture before the node gets it (measured with a shape, and with UHD,
+square and half HD pictures as the mask: all landed right); the check now looks at the mask that comes, not at
+getRegionOfDefinition.

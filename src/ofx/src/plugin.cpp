@@ -1118,8 +1118,10 @@ class InpaintVideoEffect : public OFX::ImageEffect {
         return;
       }
       if (!cap.ownAlpha) {
-        const OfxRectD m = mask_->getRegionOfDefinition(time);
-        mw = int(std::ceil(m.x2)) - int(std::floor(m.x1)), mh = int(std::ceil(m.y2)) - int(std::floor(m.y1));
+        // Measured on the image that comes, not with getRegionOfDefinition: the host fits every mask to the picture, whatever
+        // its own size, but still reports that size there (cvt1.21: a false alarm for an HD picture in a UHD timeline).
+        const OfxRectI m = img->getBounds();
+        mw = m.x2 - m.x1, mh = m.y2 - m.y1;
       }
       std::vector<uint8_t> full;
       maskOnCanvas(*img, cv, cap.ownAlpha, false, full, &stats);
