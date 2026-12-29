@@ -6,11 +6,11 @@ From [Creative Video Tips](https://creativevideotips.com), created by Chadwick. 
 
 ## Download
 
-### [Download the installer: LTXInpaintVideo-1.21.pkg](https://github.com/creativevideotips/cvt-ltx-inpaint-video/releases/download/v1.21/LTXInpaintVideo-1.21.pkg)
+### [Download the installer: LTXInpaintVideo-1.22.pkg](https://github.com/creativevideotips/cvt-ltx-inpaint-video/releases/download/v1.22/LTXInpaintVideo-1.22.pkg)
 
-### [Download the guide (PDF)](https://github.com/creativevideotips/cvt-ltx-inpaint-video/releases/download/v1.21/LTX_Inpaint_Video_Guide.pdf)
+### [Download the guide (PDF)](https://github.com/creativevideotips/cvt-ltx-inpaint-video/releases/download/v1.22/LTX_Inpaint_Video_Guide.pdf)
 
-### [Download the outpainting macro](https://github.com/creativevideotips/cvt-ltx-inpaint-video/releases/download/v1.21/cvt_LTXOutpaintVideoCanvas.setting)
+### [Download the outpainting macro](https://github.com/creativevideotips/cvt-ltx-inpaint-video/releases/download/v1.22/cvt_LTXOutpaintVideoCanvas.setting)
 
 ![Grand Central: the American flag in the shot on the left, and the take with it removed on the right](ltx_inpaint_video_wipe.jpg)
 

@@ -85,6 +85,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
 from ltxag_worker import colour, fp16, padding, transport  # noqa: E402
+from ltxag_worker import encoder as encoder_repair  # noqa: E402
 from ltxag_worker.log import Logger  # noqa: E402
 
 MEMORY_REF = "mem://ltxag-reference"
@@ -251,6 +252,7 @@ class ReferenceEncoderInDtype:
 
     def __call__(self, fn):  # noqa: ANN001
         def run(enc):  # noqa: ANN001, ANN202
+            encoder_repair.repair(enc)  # 2026-12-29: or MPS can put leftover memory in the reference latent
             cast = ReferenceEncoderInDtype._Cast(enc, self.dtype, self.sync)
             cast.tile = self.tile
             return fn(cast)

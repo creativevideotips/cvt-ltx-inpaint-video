@@ -135,3 +135,12 @@ cvt1.21 (2026-12-29, Chadwick): no more false "The mask is 3840x2160 but the pic
 the timeline's size. Resolve fits every mask to the picture before the node gets it (measured with a shape, and with UHD,
 square and half HD pictures as the mask: all landed right); the check now looks at the mask that comes, not at
 getRegionOfDefinition.
+
+cvt1.22 (2026-12-29): the reference frames could reach the model with wrong values. Cause: the LTX runtime's
+  encoder averages channels in groups of 1, and torch's mean over a dimension of size 1 on "mps" can return leftover
+  memory. `ltxag_worker/encoder.py` repair() skips that average in our process (the shared runtime is not changed); the
+  same file is in LTX Extend Edit. A/B outside a host, HD, 33 frames, one
+  seed: outside the hole the model's picture strays 0.019 from the plate (was 0.041), and the grey cast of the patch is
+  gone. Color Match was not part of the test.
+Installed and tested the same day in Fusion Studio (12 frames) and on Resolve's Fusion page (11 frames), HD plate:
+no box or ghost in the merged fill. The model still put a motorbike in the hole.
